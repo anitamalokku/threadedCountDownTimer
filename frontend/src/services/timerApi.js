@@ -16,36 +16,58 @@ function getErrorMessage(data, response) {
   )
 }
 
-export async function createTimer(name, duration_seconds) {
-  const response = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, duration_seconds }),
-  })
+async function requestTimer(url, options) {
+  const response = await fetch(url, options)
   const data = await readResponse(response)
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data, response))
-  }
-
+  if (!response.ok) throw new Error(getErrorMessage(data, response))
   if (!data?.timer) {
     throw new Error('The server response did not include a timer.')
   }
-
   return data.timer
+}
+
+export async function createTimer(name, duration_seconds, category) {
+  return requestTimer(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, duration_seconds, category }),
+  })
 }
 
 export async function getTimers() {
   const response = await fetch(API_URL)
   const data = await readResponse(response)
-
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data, response))
-  }
-
+  if (!response.ok) throw new Error(getErrorMessage(data, response))
   if (!Array.isArray(data)) {
     throw new Error('The server response did not include a timer list.')
   }
-
   return data
+}
+
+function postTimerAction(timerId, action) {
+  return requestTimer(`${API_URL}/${timerId}/${action}`, { method: 'POST' })
+}
+
+export function startTimer(timerId) {
+  return postTimerAction(timerId, 'start')
+}
+
+export function pauseTimer(timerId) {
+  return postTimerAction(timerId, 'pause')
+}
+
+export function resumeTimer(timerId) {
+  return postTimerAction(timerId, 'resume')
+}
+
+export function resetTimer(timerId) {
+  return postTimerAction(timerId, 'reset')
+}
+
+export function updateTimer(timerId, changes) {
+  return requestTimer(`${API_URL}/${timerId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(changes),
+  })
 }

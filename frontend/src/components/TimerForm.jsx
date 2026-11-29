@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { CATEGORIES, DEFAULT_CATEGORY } from '../categories.js'
 
 const emptyForm = {
   name: '',
   hours: '',
   minutes: '',
   seconds: '',
+  category: DEFAULT_CATEGORY,
 }
 
 function TimerForm({ onCreate }) {
@@ -48,7 +50,7 @@ function TimerForm({ onCreate }) {
 
     setIsSubmitting(true)
     try {
-      await onCreate({ name, duration_seconds })
+      await onCreate({ name, duration_seconds, category: form.category })
       setForm(emptyForm)
       setError('')
     } catch (createError) {
@@ -69,6 +71,17 @@ function TimerForm({ onCreate }) {
           onChange={handleChange}
           placeholder="e.g. Study session"
         />
+      </label>
+
+      <label>
+        Category
+        <select name="category" value={form.category} onChange={handleChange}>
+          {CATEGORIES.map((category) => (
+            <option key={category} value={category}>
+              {category}
+            </option>
+          ))}
+        </select>
       </label>
 
       <div className="time-fields">
