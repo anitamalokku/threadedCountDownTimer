@@ -1,12 +1,14 @@
 .app {
   box-sizing: border-box;
   min-height: 100vh;
-  padding: 28px 20px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 20px 56px;
 }
 
 .page-title {
   width: 100%;
-  margin: 28px auto 16px;
+  margin: 20px auto 16px;
 }
 
 .page-title h1 {
@@ -21,7 +23,7 @@
   justify-content: space-between;
   width: 100%;
   margin: 0 auto;
-  padding: 32px 48px;
+  padding: 28px 32px;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
@@ -30,14 +32,15 @@
 .timer-intro {
   margin: 0;
   color: var(--muted-text);
-  font-size: 1.15rem;
+  font-size: 1.05rem;
 }
 
 .add-timer-button,
-.timer-form button {
+.timer-form button,
+.timer-card-actions button {
   border: 0;
-  border-radius: 6px;
-  padding: 11px 16px;
+  border-radius: 8px;
+  padding: 10px 15px;
   color: #082823;
   background: var(--accent);
   font-weight: 700;
@@ -45,17 +48,14 @@
 }
 
 .add-timer-button {
-  padding: 15px 24px;
-  font-size: 1.15rem;
+  padding: 13px 20px;
+  font-size: 1rem;
 }
 
 .add-timer-button:hover,
-.timer-form button:hover:not(:disabled) {
+.timer-form button:hover:not(:disabled),
+.timer-card-actions button:hover:not(:disabled) {
   background: var(--accent-hover);
-}
-
-.timer-count {
-  margin-top: 32px;
 }
 
 .timer-filter {
@@ -79,7 +79,7 @@
   background: transparent;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .timer-filter button:hover:not(.active) {
@@ -90,17 +90,18 @@
 .timer-filter button.active {
   color: #082823;
   background: var(--accent);
-  box-shadow: 0 2px 8px rgb(45 212 191 / 20%);
 }
 
-.timer-filter button:focus-visible {
+.timer-filter button:focus-visible,
+.timer-card-actions button:focus-visible,
+.add-timer-button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .timer-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 16px;
 }
 
@@ -109,20 +110,111 @@
 }
 
 .timer-card {
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  --category-color: var(--border);
+  min-width: 0;
+  padding: 19px;
+  border: 2px solid var(--category-color);
+  border-radius: 14px;
   color: var(--text);
   background: var(--surface);
 }
 
-.timer-card h2 {
-  margin: 0 0 12px;
+.category-general {
+  --category-color: var(--border);
 }
 
-.timer-card p {
-  margin: 0;
+.category-homework {
+  --category-color: #fb923c;
+}
+
+.category-course {
+  --category-color: #60a5fa;
+}
+
+.category-personal {
+  --category-color: #f472b6;
+}
+
+.timer-category {
+  margin: 6px 0 0;
   color: var(--muted-text);
+  font-size: 0.8rem;
+}
+
+.category-homework .timer-category,
+.category-course .timer-category,
+.category-personal .timer-category {
+  color: var(--category-color);
+}
+
+.timer-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.timer-card h2 {
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.timer-status {
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 9px;
+  color: var(--muted-text);
+  font-size: 0.75rem;
+}
+
+.status-running {
+  border-color: rgb(45 212 191 / 45%);
+  color: var(--accent);
+}
+
+.status-paused {
+  color: #fcd34d;
+}
+
+.status-completed {
+  color: #a5b4fc;
+}
+
+.timer-clock {
+  margin: 22px 0;
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(2rem, 7vw, 2.8rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.timer-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.timer-card-actions button {
+  padding: 9px 13px;
+}
+
+.timer-card-actions button:disabled,
+.timer-form button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.timer-card-actions .secondary-button {
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: transparent;
+}
+
+.timer-card-actions .secondary-button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 7%);
 }
 
 .timer-form {
@@ -136,17 +228,19 @@
   gap: 6px;
 }
 
-.timer-form input {
+.timer-form input,
+.timer-form select {
   box-sizing: border-box;
   width: 100%;
-  padding: 8px;
+  padding: 9px;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: 6px;
   color: var(--text);
   background: var(--page-bg);
 }
 
-.timer-form input:focus {
+.timer-form input:focus,
+.timer-form select:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -157,9 +251,25 @@
   gap: 12px;
 }
 
-.timer-form button:disabled {
-  cursor: wait;
-  opacity: 0.7;
+.edit-time-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.edit-time-fields legend {
+  margin-bottom: 8px;
+}
+
+.edit-time-fields:disabled {
+  opacity: 0.58;
+}
+
+.edit-hint {
+  margin: -8px 0 0;
+  color: var(--muted-text);
+  font-size: 0.9rem;
 }
 
 .form-error,
@@ -168,20 +278,46 @@
   color: #fca5a5;
 }
 
+.list-error {
+  margin-top: 14px;
+}
+
+.completion-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid rgb(45 212 191 / 45%);
+  border-radius: 10px;
+  color: var(--text);
+  background: rgb(45 212 191 / 10%);
+}
+
+.completion-notice button {
+  border: 0;
+  color: var(--muted-text);
+  background: transparent;
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+
 .modal-backdrop {
   position: fixed;
-  z-index: 1;
+  z-index: 10;
   inset: 0;
   display: grid;
   place-items: center;
+  overflow-y: auto;
   padding: 16px;
-  background: rgb(0 0 0 / 55%);
+  background: rgb(0 0 0 / 60%);
 }
 
 .timer-modal {
   box-sizing: border-box;
   width: min(100%, 600px);
-  padding: 32px;
+  padding: 28px;
   border: 1px solid var(--border);
   border-radius: 14px;
   color: var(--text);
@@ -193,7 +329,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .modal-header h2 {
@@ -211,7 +347,7 @@
 
 @media (max-width: 560px) {
   .app {
-    padding: 20px;
+    padding: 20px 16px 40px;
   }
 
   .page-title h1 {
@@ -220,8 +356,8 @@
 
   .app-header {
     flex-direction: column;
-    gap: 20px;
-    padding: 24px 16px;
+    gap: 18px;
+    padding: 22px 16px;
     text-align: center;
   }
 
@@ -230,5 +366,13 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
     box-sizing: border-box;
+  }
+
+  .timer-filter button {
+    padding: 10px;
+  }
+
+  .timer-modal {
+    padding: 22px 18px;
   }
 }

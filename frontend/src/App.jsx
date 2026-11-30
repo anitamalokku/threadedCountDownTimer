@@ -1,64 +1,152 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import TimerForm from './components/TimerForm.jsx'
 import TimerList from './components/TimerList.jsx'
-import { createTimer, getTimers } from './services/timerApi.js'
 import TimerFilter from './components/TimerFilter.jsx'
+import {
+  createTimer,
+  getTimers,
+  pauseTimer,
+  resetTimer,
+  resumeTimer,
+  startTimer,
+  updateTimer,
+} from './services/timerApi.js'
+import { playFinishSound, unlockSound } from './sound.js'
 import './App.css'
+
+const STATUS_MAP = {
+  Started: 'Running',
+  Paused: 'Paused',
+  Finished: 'Completed',
+}
+
+const TIMER_ACTIONS = {
+  start: startTimer,
+  pause: pauseTimer,
+  resume: resumeTimer,
+  reset: resetTimer,
+}
 
 function App() {
   const [timers, setTimers] = useState([])
   const [listError, setListError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [notice, setNotice] = useState('')
   const [filter, setFilter] = useState('All')
   const [isFormOpen, setIsFormOpen] = useState(false)
+  const previousStatuses = useRef(null)
 
-    const STATUS_MAP = { Started: "Running", Paused: "Paused", Finished: "Completed",};
-
-  useEffect(() => {
-    getTimers()
-      .then(setTimers)
-      .catch((error) => setListError(error.message))
+  const refreshTimers = useCallback(async () => {
+    const updatedTimers = await getTimers()
+    const previous = previousStatuses.current
+    if (previous) {
+      const completed = updatedTimers.filter(
+        (timer) =>
+          timer.status === 'Completed' &&
+          previous.get(timer.id) === 'Running',
+      )
+      if (completed.length > 0) {
+        setNotice(
+          completed.length === 1
+            ? `${completed[0].name} has finished.`
+            : `${completed.length} timers have finished.`,
+        )
+        playFinishSound()
+      }
+    }
+    previousStatuses.current = new Map(
+      updatedTimers.map((timer) => [timer.id, timer.status]),
+    )
+    setTimers(updatedTimers)
+    setListError('')
+    return updatedTimers
   }, [])
 
   useEffect(() => {
-    if (!isFormOpen) {
-      return
-    }
+    let isCancelled = false
+    let timeoutId
 
-    function handleKeyDown(event) {
-      if (event.key === 'Escape') {
-        setIsFormOpen(false)
+    async function pollTimers() {
+      try {
+        await refreshTimers()
+      } catch (error) {
+        if (!isCancelled) setListError(error.message)
       }
+      if (!isCancelled) timeoutId = window.setTimeout(pollTimers, 1000)
     }
 
+    pollTimers()
+    return () => {
+      isCancelled = true
+      window.clearTimeout(timeoutId)
+    }
+  }, [refreshTimers])
+
+  useEffect(() => {
+    // Browsers block sound until the user has interacted with the page once.
+    window.addEventListener('pointerdown', unlockSound)
+    window.addEventListener('keydown', unlockSound)
+    return () => {
+      window.removeEventListener('pointerdown', unlockSound)
+      window.removeEventListener('keydown', unlockSound)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isFormOpen) return undefined
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') setIsFormOpen(false)
+    }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [isFormOpen])
 
-  async function handleCreate({ name, duration_seconds }) {
-    await createTimer(name, duration_seconds)
+  async function handleCreate({ name, duration_seconds, category }) {
+    await createTimer(name, duration_seconds, category)
     setIsFormOpen(false)
-
     try {
-      const updatedTimers = await getTimers()
-      setTimers(updatedTimers)
-      setListError('')
+      await refreshTimers()
     } catch (error) {
       setListError(`Timer created, but the list could not be refreshed: ${error.message}`)
     }
   }
 
-const visibleTimers =
-  filter === "All"
-    ? timers
-    : timers.filter((t) => t.status === STATUS_MAP[filter]);
+  async function handleTimerAction(action, timerId) {
+    setActionError('')
+    try {
+      await TIMER_ACTIONS[action](timerId)
+      await refreshTimers()
+    } catch (error) {
+      setActionError(error.message)
+    }
+  }
+
+  async function handleEdit(timerId, changes) {
+    setActionError('')
+    try {
+      await updateTimer(timerId, changes)
+      await refreshTimers()
+    } catch (error) {
+      setActionError(error.message)
+      throw error
+    }
+  }
+
+  const visibleTimers =
+    filter === 'All'
+      ? timers
+      : timers.filter((timer) => timer.status === STATUS_MAP[filter])
 
   return (
     <main className="app">
       <header className="page-title">
         <h1>TickDown Timer</h1>
       </header>
+
       <section className="app-header" aria-label="Timer actions">
-        <p className="timer-intro">Set a duration and create a countdown timer.</p>
+        <p className="timer-intro">
+          Set a duration and manage several countdowns at once.
+        </p>
         <button
           className="add-timer-button"
           type="button"
@@ -67,16 +155,30 @@ const visibleTimers =
           Add timer
         </button>
       </section>
+
+      {notice && (
+        <div className="completion-notice" role="status">
+          <span>{notice}</span>
+          <button type="button" aria-label="Dismiss notification" onClick={() => setNotice('')}>
+            ×
+          </button>
+        </div>
+      )}
+      {actionError && <p className="list-error" role="alert">{actionError}</p>}
+      {listError && <p className="list-error" role="alert">{listError}</p>}
+
       <TimerFilter value={filter} onChange={setFilter} />
-      <TimerList timers={visibleTimers} />
+      <TimerList
+        timers={visibleTimers}
+        onAction={handleTimerAction}
+        onEdit={handleEdit}
+      />
 
       {isFormOpen && (
         <div
           className="modal-backdrop"
           onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              setIsFormOpen(false)
-            }
+            if (event.target === event.currentTarget) setIsFormOpen(false)
           }}
         >
           <section
