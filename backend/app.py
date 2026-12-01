@@ -4,7 +4,6 @@ from flask_cors import CORS
 from database import DEFAULT_DATABASE_PATH, Database
 from repositories.timer_repository import TimerRepository
 from services.timer_manager import TimerManager, TimerManagerError
-from services.timer_service import TimerService
 
 
 VALID_FILTER_STATUSES = {"Running", "Paused", "Completed"}
@@ -17,7 +16,6 @@ def create_app(database_path=DEFAULT_DATABASE_PATH):
 
     database = Database(database_path)
     timer_repository = TimerRepository(database)
-    timer_service = TimerService(timer_repository)
     timer_manager = TimerManager(timer_repository)
     timer_manager.recover_after_restart()
     app.extensions["timer_manager"] = timer_manager
@@ -54,13 +52,13 @@ def create_app(database_path=DEFAULT_DATABASE_PATH):
             return jsonify({"error": "Request body must be a JSON object."}), 400
 
         try:
-            timer = timer_service.create_timer(
+            timer = timer_manager.create_timer(
                 data.get("name"),
                 data.get("duration_seconds"),
                 data.get("category"),
             )
-        except ValueError as error:
-            return jsonify({"error": str(error)}), 400
+        except TimerManagerError as error:
+            return _timer_error(error)
 
         return jsonify({"message": "Timer created.", "timer": timer.to_dict()}), 201
 

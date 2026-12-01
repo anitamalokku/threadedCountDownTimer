@@ -118,6 +118,19 @@ class TimerApiTests(unittest.TestCase):
         listed = self.client.get("/api/timers").get_json()
         self.assertEqual([t["category"] for t in listed], ["General", "Course"])
 
+    def test_create_timer_validates_name_and_duration(self):
+        invalid_name = self.client.post(
+            "/api/timers",
+            json={"name": "  ", "duration_seconds": 60},
+        )
+        self.assertEqual(invalid_name.status_code, 400)
+
+        invalid_duration = self.client.post(
+            "/api/timers",
+            json={"name": "Timer", "duration_seconds": True},
+        )
+        self.assertEqual(invalid_duration.status_code, 400)
+
 
 if __name__ == "__main__":
     unittest.main()

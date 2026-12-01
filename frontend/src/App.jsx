@@ -17,7 +17,7 @@ import './App.css'
 const STATUS_MAP = {
   Started: 'Running',
   Paused: 'Paused',
-  Finished: 'Completed',
+  Completed: 'Completed',
 }
 
 const TIMER_ACTIONS = {

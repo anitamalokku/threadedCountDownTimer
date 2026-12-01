@@ -4,7 +4,7 @@ import math
 import threading
 from dataclasses import replace
 
-from models import CATEGORIES
+from models import CATEGORIES, DEFAULT_CATEGORY
 
 
 class TimerManagerError(Exception):
@@ -46,6 +46,32 @@ class TimerManager:
         with self._lock:
             timers = self.repository.get_all()
             return [self._with_live_remaining(timer) for timer in timers]
+
+    def create_timer(self, name, duration_seconds, category=None):
+        if not isinstance(name, str) or not name.strip():
+            raise TimerManagerError("Name must be a non-empty string.")
+
+        if (
+            isinstance(duration_seconds, bool)
+            or not isinstance(duration_seconds, int)
+            or duration_seconds <= 0
+        ):
+            raise TimerManagerError(
+                "duration_seconds must be a positive integer."
+            )
+
+        if category is None:
+            category = DEFAULT_CATEGORY
+        if category not in CATEGORIES:
+            raise TimerManagerError(
+                "category must be one of: " + ", ".join(CATEGORIES) + "."
+            )
+
+        return self.repository.create(
+            name.strip(),
+            duration_seconds,
+            category,
+        )
 
     def get_timer(self, timer_id):
         with self._lock:
