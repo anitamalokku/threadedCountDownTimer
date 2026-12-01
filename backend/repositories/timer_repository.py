@@ -83,3 +83,15 @@ class TimerRepository:
             return Timer.from_row(row)
         finally:
             connection.close()
+
+    def delete(self, timer_id):
+        connection = self.database.connect()
+        try:
+            cursor = connection.execute(
+                "DELETE FROM timers WHERE id = ?",
+                (timer_id,),
+            )
+            connection.commit()
+            return cursor.rowcount > 0
+        finally:
+            connection.close()

@@ -7,8 +7,31 @@
 }
 
 .page-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
   width: 100%;
   margin: 20px auto 16px;
+}
+
+.brand-tagline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--muted-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.brand-tagline-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 .page-title h1 {
@@ -217,6 +240,17 @@
   background: rgb(255 255 255 / 7%);
 }
 
+.timer-card-actions .danger-button {
+  border: 0;
+  padding: 9px 13px;
+  color: #fca5a5;
+  background: transparent;
+}
+
+.timer-card-actions .danger-button:hover:not(:disabled) {
+  background: rgb(248 113 113 / 12%);
+}
+
 .timer-form {
   display: grid;
   gap: 16px;
@@ -243,6 +277,17 @@
 .timer-form select:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+.timer-form input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.timer-form input[type='number']::-webkit-inner-spin-button,
+.timer-form input[type='number']::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
 }
 
 .time-fields {
@@ -352,6 +397,16 @@
 
   .page-title h1 {
     font-size: 1.5rem;
+  }
+
+  .page-title {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .brand-tagline {
+    font-size: 0.78rem;
   }
 
   .app-header {

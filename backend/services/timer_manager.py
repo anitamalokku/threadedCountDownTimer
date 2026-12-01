@@ -73,6 +73,14 @@ class TimerManager:
             category,
         )
 
+    def delete(self, timer_id):
+        with self._lock:
+            self._require_timer(timer_id)
+            if not self.repository.delete(timer_id):
+                raise TimerManagerError("Timer not found.", 404)
+            self._cancel_locked(timer_id)
+            self._generations.pop(timer_id, None)
+
     def get_timer(self, timer_id):
         with self._lock:
             timer = self._require_timer(timer_id)

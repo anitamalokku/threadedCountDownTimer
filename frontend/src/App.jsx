@@ -4,6 +4,7 @@ import TimerList from './components/TimerList.jsx'
 import TimerFilter from './components/TimerFilter.jsx'
 import {
   createTimer,
+  deleteTimer,
   getTimers,
   pauseTimer,
   resetTimer,
@@ -15,7 +16,7 @@ import { playFinishSound, unlockSound } from './sound.js'
 import './App.css'
 
 const STATUS_MAP = {
-  Started: 'Running',
+  Running: 'Running',
   Paused: 'Paused',
   Completed: 'Completed',
 }
@@ -132,6 +133,25 @@ function App() {
     }
   }
 
+  async function handleDelete(timerId) {
+    setActionError('')
+    try {
+      await deleteTimer(timerId)
+      setTimers((currentTimers) =>
+        currentTimers.filter((timer) => timer.id !== timerId),
+      )
+      try {
+        await refreshTimers()
+      } catch (error) {
+        setListError(
+          `Timer deleted, but the list could not be refreshed: ${error.message}`,
+        )
+      }
+    } catch (error) {
+      setActionError(error.message)
+    }
+  }
+
   const visibleTimers =
     filter === 'All'
       ? timers
@@ -141,6 +161,10 @@ function App() {
     <main className="app">
       <header className="page-title">
         <h1>TickDown Timer</h1>
+        <p className="brand-tagline">
+          <span className="brand-tagline-dot" aria-hidden="true" />
+          YOUR TIME, IN GOOD HANDS
+        </p>
       </header>
 
       <section className="app-header" aria-label="Timer actions">
@@ -172,6 +196,7 @@ function App() {
         timers={visibleTimers}
         onAction={handleTimerAction}
         onEdit={handleEdit}
+        onDelete={handleDelete}
       />
 
       {isFormOpen && (

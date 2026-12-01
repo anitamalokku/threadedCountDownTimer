@@ -1,4 +1,4 @@
-const FILTERS = ["All", "Started", "Paused", "Completed"];
+const FILTERS = ["All", "Running", "Paused", "Completed"];
 
 function TimerFilter({ value, onChange }) {
   return (

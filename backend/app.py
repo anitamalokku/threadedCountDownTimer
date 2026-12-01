@@ -62,6 +62,14 @@ def create_app(database_path=DEFAULT_DATABASE_PATH):
 
         return jsonify({"message": "Timer created.", "timer": timer.to_dict()}), 201
 
+    @app.delete("/api/timers/<int:timer_id>")
+    def delete_timer(timer_id):
+        try:
+            timer_manager.delete(timer_id)
+        except TimerManagerError as error:
+            return _timer_error(error)
+        return jsonify({"message": "Timer deleted."})
+
     @app.post("/api/timers/<int:timer_id>/start")
     def start_timer(timer_id):
         return _timer_action(lambda: timer_manager.start(timer_id))

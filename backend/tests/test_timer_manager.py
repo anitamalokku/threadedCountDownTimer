@@ -120,6 +120,17 @@ class TimerManagerTests(unittest.TestCase):
             self.manager.start(999)
         self.assertEqual(error.exception.status_code, 404)
 
+    def test_delete_cancels_running_timer(self):
+        timer = self.create_timer()
+        self.manager.start(timer.id)
+        timer_thread = self.created_threads[-1]
+
+        self.manager.delete(timer.id)
+
+        self.assertTrue(timer_thread.cancelled)
+        self.assertIsNone(self.repository.get_by_id(timer.id))
+        self.assertNotIn(timer.id, self.manager._active)
+
     def test_old_database_without_category_column_is_migrated(self):
         old_path = Path(self.temp_dir.name) / "old.db"
         connection = sqlite3.connect(old_path)

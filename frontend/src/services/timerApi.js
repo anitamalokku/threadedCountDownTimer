@@ -44,6 +44,13 @@ export async function getTimers() {
   return data
 }
 
+export async function deleteTimer(timerId) {
+  const response = await fetch(`${API_URL}/${timerId}`, { method: 'DELETE' })
+  const data = await readResponse(response)
+  if (!response.ok) throw new Error(getErrorMessage(data, response))
+  return data
+}
+
 function postTimerAction(timerId, action) {
   return requestTimer(`${API_URL}/${timerId}/${action}`, { method: 'POST' })
 }

@@ -131,6 +131,20 @@ class TimerApiTests(unittest.TestCase):
         )
         self.assertEqual(invalid_duration.status_code, 400)
 
+    def test_delete_timer_and_return_not_found_for_missing_timer(self):
+        timer = self.create_timer()
+
+        deleted = self.client.delete(f"/api/timers/{timer['id']}")
+        self.assertEqual(deleted.status_code, 200)
+        self.assertEqual(
+            deleted.get_json()["message"],
+            "Timer deleted.",
+        )
+        self.assertEqual(self.client.get("/api/timers").get_json(), [])
+
+        missing = self.client.delete("/api/timers/999")
+        self.assertEqual(missing.status_code, 404)
+
 
 if __name__ == "__main__":
     unittest.main()
