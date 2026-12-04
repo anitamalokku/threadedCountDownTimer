@@ -4,7 +4,10 @@ import TimerList from './components/TimerList.jsx'
 import TimerFilter from './components/TimerFilter.jsx'
 import {
   createTimer,
+  createCategory,
+  deleteCategory,
   deleteTimer,
+  getCategories,
   getTimers,
   pauseTimer,
   resetTimer,
@@ -13,6 +16,7 @@ import {
   updateTimer,
 } from './services/timerApi.js'
 import { playFinishSound, unlockSound } from './sound.js'
+import { CATEGORIES } from './categories.js'
 import './App.css'
 
 const STATUS_MAP = {
@@ -30,6 +34,7 @@ const TIMER_ACTIONS = {
 
 function App() {
   const [timers, setTimers] = useState([])
+  const [categories, setCategories] = useState(CATEGORIES)
   const [listError, setListError] = useState('')
   const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
@@ -84,6 +89,12 @@ function App() {
   }, [refreshTimers])
 
   useEffect(() => {
+    getCategories()
+      .then(setCategories)
+      .catch((error) => setListError(error.message))
+  }, [])
+
+  useEffect(() => {
     // Browsers block sound until the user has interacted with the page once.
     window.addEventListener('pointerdown', unlockSound)
     window.addEventListener('keydown', unlockSound)
@@ -129,7 +140,6 @@ function App() {
       await refreshTimers()
     } catch (error) {
       setActionError(error.message)
-      throw error
     }
   }
 
@@ -152,11 +162,35 @@ function App() {
     }
   }
 
+  async function handleAddCategory(name) {
+    const category = await createCategory(name)
+    setCategories((current) => [...current, category])
+    return category
+  }
+
+  async function handleDeleteCategory(name) {
+    if (
+      !window.confirm(
+        `Delete "${name}" and all timers in this category? This cannot be undone.`,
+      )
+    ) {
+      return false
+    }
+    try {
+      await deleteCategory(name)
+      setCategories((current) => current.filter((category) => category.name !== name))
+      await refreshTimers()
+      return true
+    } catch (error) {
+      setActionError(error.message)
+      return false
+    }
+  }
+
   const visibleTimers =
     filter === 'All'
       ? timers
       : timers.filter((timer) => timer.status === STATUS_MAP[filter])
-
   return (
     <main className="app">
       <header className="page-title">
@@ -194,6 +228,9 @@ function App() {
       <TimerFilter value={filter} onChange={setFilter} />
       <TimerList
         timers={visibleTimers}
+        categories={categories}
+        onAddCategory={handleAddCategory}
+        onDeleteCategory={handleDeleteCategory}
         onAction={handleTimerAction}
         onEdit={handleEdit}
         onDelete={handleDelete}
@@ -223,7 +260,12 @@ function App() {
                 ×
               </button>
             </div>
-            <TimerForm onCreate={handleCreate} />
+            <TimerForm
+              categories={categories}
+              onAddCategory={handleAddCategory}
+              onDeleteCategory={handleDeleteCategory}
+              onCreate={handleCreate}
+            />
           </section>
         </div>
       )}

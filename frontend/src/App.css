@@ -160,7 +160,6 @@
 
 .timer-category {
   margin: 6px 0 0;
-  color: var(--muted-text);
   font-size: 0.8rem;
 }
 
@@ -271,6 +270,98 @@
   border-radius: 6px;
   color: var(--text);
   background: var(--page-bg);
+}
+
+.category-select {
+  position: relative;
+}
+
+.timer-form .category-select-trigger,
+.timer-form .category-select-option,
+.timer-form .category-add-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px;
+  color: var(--text);
+  background: var(--page-bg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.timer-form .category-select-trigger {
+  justify-content: space-between;
+}
+
+.category-select-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+.category-select-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.timer-form .category-select-option {
+  flex: 1;
+  border-color: transparent;
+  background: transparent;
+}
+
+.timer-form .category-select-option:hover,
+.timer-form .category-add-option:hover {
+  background: rgb(255 255 255 / 7%);
+}
+
+.timer-form .category-delete-button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px;
+  color: #fca5a5;
+  background: transparent;
+  cursor: pointer;
+}
+
+.timer-form .category-delete-button:hover {
+  background: rgb(248 113 113 / 12%);
+}
+
+.timer-form .category-delete-button:disabled {
+  color: var(--muted-text);
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.timer-form .category-add-option {
+  margin-top: 4px;
+  border-color: transparent;
+  color: var(--accent);
+  background: transparent;
+}
+
+.category-color-dot {
+  width: 11px;
+  height: 11px;
+  flex: 0 0 auto;
+  border-radius: 50%;
 }
 
 .timer-form input:focus,

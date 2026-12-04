@@ -1,5 +1,11 @@
 import { useState } from 'react'
-import { CATEGORIES, DEFAULT_CATEGORY } from '../categories.js'
+import {
+  ADD_CATEGORY_VALUE,
+  CATEGORIES,
+  DEFAULT_CATEGORY,
+  MAX_CATEGORY_LENGTH,
+} from '../categories.js'
+import CategorySelect from './CategorySelect.jsx'
 
 const emptyForm = {
   name: '',
@@ -7,9 +13,10 @@ const emptyForm = {
   minutes: '',
   seconds: '',
   category: DEFAULT_CATEGORY,
+  newCategory: '',
 }
 
-function TimerForm({ onCreate }) {
+function TimerForm({ onCreate, onAddCategory, onDeleteCategory, categories = CATEGORIES }) {
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -48,9 +55,25 @@ function TimerForm({ onCreate }) {
       return
     }
 
+    const category =
+      form.category === ADD_CATEGORY_VALUE
+        ? form.newCategory.trim()
+        : form.category
+    if (!category) {
+      setError('Please enter a category name.')
+      return
+    }
+    if (category.length > MAX_CATEGORY_LENGTH) {
+      setError(`Category must be ${MAX_CATEGORY_LENGTH} characters or fewer.`)
+      return
+    }
+
     setIsSubmitting(true)
     try {
-      await onCreate({ name, duration_seconds, category: form.category })
+      if (form.category === ADD_CATEGORY_VALUE) {
+        await onAddCategory(category)
+      }
+      await onCreate({ name, duration_seconds, category })
       setForm(emptyForm)
       setError('')
     } catch (createError) {
@@ -75,14 +98,28 @@ function TimerForm({ onCreate }) {
 
       <label>
         Category
-        <select name="category" value={form.category} onChange={handleChange}>
-          {CATEGORIES.map((category) => (
-            <option key={category} value={category}>
-              {category}
-            </option>
-          ))}
-        </select>
+        <CategorySelect
+          value={form.category}
+          categories={categories}
+          onChange={(category) =>
+            setForm((currentForm) => ({ ...currentForm, category }))
+          }
+          onDelete={onDeleteCategory}
+        />
       </label>
+      {form.category === ADD_CATEGORY_VALUE && (
+        <label>
+          New category
+          <input
+            name="newCategory"
+            type="text"
+            value={form.newCategory}
+            onChange={handleChange}
+            maxLength={MAX_CATEGORY_LENGTH}
+            placeholder="Enter a category name"
+          />
+        </label>
+      )}
 
       <div className="time-fields">
         <label>

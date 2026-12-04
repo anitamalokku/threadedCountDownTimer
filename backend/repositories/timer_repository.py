@@ -1,4 +1,4 @@
-from models import Timer
+from models import CATEGORY_COLORS, Timer
 
 
 class TimerRepository:
@@ -30,7 +30,12 @@ class TimerRepository:
                 (name, duration_seconds, duration_seconds, "Ready", category),
             )
             row = connection.execute(
-                "SELECT * FROM timers WHERE id = ?",
+                """
+                SELECT timers.*, categories.color AS category_color
+                FROM timers
+                JOIN categories ON categories.name = timers.category
+                WHERE timers.id = ?
+                """,
                 (cursor.lastrowid,),
             ).fetchone()
             connection.commit()
@@ -42,7 +47,12 @@ class TimerRepository:
         connection = self.database.connect()
         try:
             rows = connection.execute(
-                "SELECT * FROM timers ORDER BY id"
+                """
+                SELECT timers.*, categories.color AS category_color
+                FROM timers
+                JOIN categories ON categories.name = timers.category
+                ORDER BY timers.id
+                """
             ).fetchall()
             return [Timer.from_row(row) for row in rows]
         finally:
@@ -52,7 +62,12 @@ class TimerRepository:
         connection = self.database.connect()
         try:
             row = connection.execute(
-                "SELECT * FROM timers WHERE id = ?",
+                """
+                SELECT timers.*, categories.color AS category_color
+                FROM timers
+                JOIN categories ON categories.name = timers.category
+                WHERE timers.id = ?
+                """,
                 (timer_id,),
             ).fetchone()
             return Timer.from_row(row) if row is not None else None
@@ -76,7 +91,12 @@ class TimerRepository:
             if cursor.rowcount == 0:
                 return None
             row = connection.execute(
-                "SELECT * FROM timers WHERE id = ?",
+                """
+                SELECT timers.*, categories.color AS category_color
+                FROM timers
+                JOIN categories ON categories.name = timers.category
+                WHERE timers.id = ?
+                """,
                 (timer_id,),
             ).fetchone()
             connection.commit()
@@ -93,5 +113,73 @@ class TimerRepository:
             )
             connection.commit()
             return cursor.rowcount > 0
+        finally:
+            connection.close()
+
+    def get_categories(self):
+        connection = self.database.connect()
+        try:
+            rows = connection.execute(
+                """
+                SELECT name, color FROM categories
+                ORDER BY CASE name
+                    WHEN 'General' THEN 0
+                    WHEN 'Homework' THEN 1
+                    WHEN 'Course' THEN 2
+                    WHEN 'Personal' THEN 3
+                    ELSE 4
+                END, name COLLATE NOCASE
+                """
+            ).fetchall()
+            return [dict(row) for row in rows]
+        finally:
+            connection.close()
+
+    def get_category(self, name):
+        connection = self.database.connect()
+        try:
+            row = connection.execute(
+                "SELECT name, color FROM categories WHERE name = ?",
+                (name,),
+            ).fetchone()
+            return dict(row) if row is not None else None
+        finally:
+            connection.close()
+
+    def create_category(self, name):
+        connection = self.database.connect()
+        try:
+            count = connection.execute(
+                "SELECT COUNT(*) FROM categories"
+            ).fetchone()[0]
+            color = CATEGORY_COLORS.get(name)
+            if color is None:
+                color = self.database._generated_category_color(count)
+            connection.execute(
+                "INSERT INTO categories (name, color) VALUES (?, ?)",
+                (name, color),
+            )
+            connection.commit()
+            return {"name": name, "color": color}
+        finally:
+            connection.close()
+
+    def delete_category(self, name):
+        connection = self.database.connect()
+        try:
+            connection.execute("BEGIN")
+            cursor = connection.execute(
+                "DELETE FROM categories WHERE name = ?",
+                (name,),
+            )
+            if cursor.rowcount == 0:
+                connection.rollback()
+                return False
+            connection.execute("DELETE FROM timers WHERE category = ?", (name,))
+            connection.commit()
+            return True
+        except Exception:
+            connection.rollback()
+            raise
         finally:
             connection.close()

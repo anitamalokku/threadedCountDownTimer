@@ -4,7 +4,7 @@ import math
 import threading
 from dataclasses import replace
 
-from models import CATEGORIES, DEFAULT_CATEGORY
+from models import DEFAULT_CATEGORY, MAX_CATEGORY_LENGTH
 
 
 class TimerManagerError(Exception):
@@ -62,16 +62,15 @@ class TimerManager:
 
         if category is None:
             category = DEFAULT_CATEGORY
-        if category not in CATEGORIES:
-            raise TimerManagerError(
-                "category must be one of: " + ", ".join(CATEGORIES) + "."
+        category = self._validate_category(category)
+        with self._lock:
+            if self.repository.get_category(category) is None:
+                raise TimerManagerError("Create the category before using it.")
+            return self.repository.create(
+                name.strip(),
+                duration_seconds,
+                category,
             )
-
-        return self.repository.create(
-            name.strip(),
-            duration_seconds,
-            category,
-        )
 
     def delete(self, timer_id):
         with self._lock:
@@ -174,11 +173,7 @@ class TimerManager:
             fields["name"] = name.strip()
 
         if "category" in changes:
-            category = changes["category"]
-            if category not in CATEGORIES:
-                raise TimerManagerError(
-                    "category must be one of: " + ", ".join(CATEGORIES) + "."
-                )
+            category = self._validate_category(changes["category"])
             fields["category"] = category
 
         has_duration = "duration_seconds" in changes
@@ -194,6 +189,11 @@ class TimerManager:
                 )
 
         with self._lock:
+            if (
+                "category" in fields
+                and self.repository.get_category(fields["category"]) is None
+            ):
+                raise TimerManagerError("Create the category before using it.")
             timer = self._require_timer(timer_id)
             if has_duration and timer.status == "Running":
                 raise TimerManagerError(
@@ -213,6 +213,38 @@ class TimerManager:
         if timer is None:
             raise TimerManagerError("Timer not found.", 404)
         return timer
+
+    @staticmethod
+    def _validate_category(category):
+        if not isinstance(category, str) or not category.strip():
+            raise TimerManagerError("category must be a non-empty string.")
+        category = category.strip()
+        if len(category) > MAX_CATEGORY_LENGTH:
+            raise TimerManagerError(
+                f"category must be at most {MAX_CATEGORY_LENGTH} characters."
+            )
+        return category
+
+    def create_category(self, name):
+        name = self._validate_category(name)
+        with self._lock:
+            if self.repository.get_category(name) is not None:
+                raise TimerManagerError("That category already exists.", 409)
+            return self.repository.create_category(name)
+
+    def delete_category(self, name):
+        name = self._validate_category(name)
+        if name == DEFAULT_CATEGORY:
+            raise TimerManagerError("The default category cannot be deleted.")
+        with self._lock:
+            matching = [
+                timer for timer in self.repository.get_all()
+                if timer.category == name
+            ]
+            if not self.repository.delete_category(name):
+                raise TimerManagerError("Category not found.", 404)
+            for timer in matching:
+                self._cancel_locked(timer.id)
 
     def _with_live_remaining(self, timer):
         if timer.status != "Running":

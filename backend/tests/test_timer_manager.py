@@ -160,10 +160,23 @@ class TimerManagerTests(unittest.TestCase):
     def test_edit_category_only(self):
         timer = self.repository.create("Cat", 10, "Homework")
         self.assertEqual(timer.category, "Homework")
-        updated = self.manager.edit(timer.id, {"category": "Course"})
-        self.assertEqual(updated.category, "Course")
+        self.manager.create_category("Reading")
+        updated = self.manager.edit(timer.id, {"category": "Reading"})
+        self.assertEqual(updated.category, "Reading")
         with self.assertRaises(TimerManagerError):
-            self.manager.edit(timer.id, {"category": "Bogus"})
+            self.manager.edit(timer.id, {"category": "x" * 31})
+
+    def test_deleting_category_removes_timers_and_cancels_running_timer(self):
+        self.manager.create_category("Reading")
+        timer = self.repository.create("Reading timer", 10, "Reading")
+        self.manager.start(timer.id)
+        active_thread = self.created_threads[-1]
+
+        self.manager.delete_category("Reading")
+
+        self.assertIsNone(self.repository.get_by_id(timer.id))
+        self.assertIsNone(self.repository.get_category("Reading"))
+        self.assertTrue(active_thread.cancelled)
 
 
 if __name__ == "__main__":

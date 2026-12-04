@@ -24,6 +24,32 @@ def create_app(database_path=DEFAULT_DATABASE_PATH):
     def health():
         return jsonify({"status": "ok"})
 
+    @app.get("/api/categories")
+    def list_categories():
+        return jsonify(timer_repository.get_categories())
+
+    @app.post("/api/categories")
+    def add_category():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"error": "Request body must be a JSON object."}), 400
+        try:
+            category = timer_manager.create_category(data.get("name"))
+        except TimerManagerError as error:
+            return _timer_error(error)
+        return jsonify({"category": category}), 201
+
+    @app.delete("/api/categories")
+    def delete_category():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"error": "Request body must be a JSON object."}), 400
+        try:
+            timer_manager.delete_category(data.get("name"))
+        except TimerManagerError as error:
+            return _timer_error(error)
+        return jsonify({"message": "Category and related timers deleted."})
+
     @app.get("/api/timers")
     def list_timers():
         status = request.args.get("status")

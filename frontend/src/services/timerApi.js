@@ -44,6 +44,41 @@ export async function getTimers() {
   return data
 }
 
+export async function getCategories() {
+  const response = await fetch('http://localhost:5000/api/categories')
+  const data = await readResponse(response)
+  if (!response.ok) throw new Error(getErrorMessage(data, response))
+  if (!Array.isArray(data)) {
+    throw new Error('The server response did not include a category list.')
+  }
+  return data
+}
+
+export async function createCategory(name) {
+  const response = await fetch('http://localhost:5000/api/categories', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+  const data = await readResponse(response)
+  if (!response.ok) throw new Error(getErrorMessage(data, response))
+  if (!data?.category) {
+    throw new Error('The server response did not include a category.')
+  }
+  return data.category
+}
+
+export async function deleteCategory(name) {
+  const response = await fetch('http://localhost:5000/api/categories', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+  const data = await readResponse(response)
+  if (!response.ok) throw new Error(getErrorMessage(data, response))
+  return data
+}
+
 export async function deleteTimer(timerId) {
   const response = await fetch(`${API_URL}/${timerId}`, { method: 'DELETE' })
   const data = await readResponse(response)

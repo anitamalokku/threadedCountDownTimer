@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
-import { CATEGORIES, DEFAULT_CATEGORY } from '../categories.js'
+import {
+  ADD_CATEGORY_VALUE,
+  CATEGORIES,
+  DEFAULT_CATEGORY,
+  MAX_CATEGORY_LENGTH,
+} from '../categories.js'
+import CategorySelect from './CategorySelect.jsx'
 
 function toTimeFields(durationSeconds) {
   return {
@@ -9,9 +15,17 @@ function toTimeFields(durationSeconds) {
   }
 }
 
-function EditTimerModal({ timer, onClose, onSave }) {
+function EditTimerModal({
+  timer,
+  onClose,
+  onSave,
+  onAddCategory,
+  onDeleteCategory,
+  categories = CATEGORIES,
+}) {
   const [name, setName] = useState(timer.name)
   const [category, setCategory] = useState(timer.category || DEFAULT_CATEGORY)
+  const [newCategory, setNewCategory] = useState('')
   const [time, setTime] = useState(toTimeFields(timer.duration_seconds))
   const [error, setError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
@@ -40,7 +54,18 @@ function EditTimerModal({ timer, onClose, onSave }) {
       return
     }
 
-    const changes = { name: cleanName, category }
+    const cleanCategory =
+      category === ADD_CATEGORY_VALUE ? newCategory.trim() : category
+    if (!cleanCategory) {
+      setError('Please enter a category name.')
+      return
+    }
+    if (cleanCategory.length > MAX_CATEGORY_LENGTH) {
+      setError(`Category must be ${MAX_CATEGORY_LENGTH} characters or fewer.`)
+      return
+    }
+
+    const changes = { name: cleanName, category: cleanCategory }
     if (canEditDuration) {
       const values = [time.hours, time.minutes, time.seconds].map(Number)
       if (!values.every((value) => Number.isInteger(value) && value >= 0)) {
@@ -58,6 +83,9 @@ function EditTimerModal({ timer, onClose, onSave }) {
 
     setIsSaving(true)
     try {
+      if (category === ADD_CATEGORY_VALUE) {
+        await onAddCategory(cleanCategory)
+      }
       await onSave(timer.id, changes)
       onClose()
     } catch (saveError) {
@@ -106,18 +134,27 @@ function EditTimerModal({ timer, onClose, onSave }) {
 
           <label>
             Category
-            <select
-              name="category"
+            <CategorySelect
               value={category}
-              onChange={(event) => setCategory(event.target.value)}
-            >
-              {CATEGORIES.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
+              categories={categories}
+              onChange={setCategory}
+              onDelete={onDeleteCategory}
+              onAfterDelete={onClose}
+            />
           </label>
+          {category === ADD_CATEGORY_VALUE && (
+            <label>
+              New category
+              <input
+                name="newCategory"
+                type="text"
+                value={newCategory}
+                onChange={(event) => setNewCategory(event.target.value)}
+                maxLength={MAX_CATEGORY_LENGTH}
+                placeholder="Enter a category name"
+              />
+            </label>
+          )}
 
           <fieldset className="edit-time-fields" disabled={!canEditDuration}>
             <legend>Duration</legend>

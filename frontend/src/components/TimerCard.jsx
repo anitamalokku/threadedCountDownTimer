@@ -12,7 +12,15 @@ function formatTime(totalSeconds) {
     .join(':')
 }
 
-function TimerCard({ timer, onAction, onEdit, onDelete }) {
+function TimerCard({
+  timer,
+  onAction,
+  onEdit,
+  onDelete,
+  categories,
+  onAddCategory,
+  onDeleteCategory,
+}) {
   const [runningRemaining, setRunningRemaining] = useState(
     timer.remaining_seconds,
   )
@@ -59,14 +67,22 @@ function TimerCard({ timer, onAction, onEdit, onDelete }) {
 
   return (
     <>
-      <article className={`timer-card ${categoryClass(timer.category)}`}>
+      <article
+        className={`timer-card ${categoryClass(timer.category)}`}
+        style={{ '--category-color': timer.category_color }}
+      >
         <div className="timer-card-heading">
           <h2>{timer.name}</h2>
           <span className={`timer-status status-${timer.status.toLowerCase()}`}>
             {timer.status}
           </span>
         </div>
-        <p className="timer-category">{timer.category || DEFAULT_CATEGORY}</p>
+        <p
+          className="timer-category"
+          style={{ color: timer.category_color }}
+        >
+          {timer.category || DEFAULT_CATEGORY}
+        </p>
         <p className="timer-clock" aria-label={`${remainingSeconds} seconds remaining`}>
           {formatTime(remainingSeconds)}
         </p>
@@ -129,6 +145,9 @@ function TimerCard({ timer, onAction, onEdit, onDelete }) {
       {isEditOpen && (
         <EditTimerModal
           timer={timer}
+          categories={categories}
+          onAddCategory={onAddCategory}
+          onDeleteCategory={onDeleteCategory}
           onClose={() => setIsEditOpen(false)}
           onSave={onEdit}
         />

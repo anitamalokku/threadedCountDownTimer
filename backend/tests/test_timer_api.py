@@ -86,37 +86,81 @@ class TimerApiTests(unittest.TestCase):
         missing = self.client.post("/api/timers/999/start")
         self.assertEqual(missing.status_code, 404)
 
-    def test_category_defaults_validates_and_can_be_edited(self):
+    def test_category_defaults_custom_category_and_length_limit(self):
         default = self.create_timer()
         self.assertEqual(default["category"], "General")
+        self.client.post("/api/categories", json={"name": "Reading"})
 
         created = self.client.post(
             "/api/timers",
-            json={"name": "HW", "duration_seconds": 60, "category": "Homework"},
+            json={"name": "Custom", "duration_seconds": 60, "category": "Reading"},
         )
         self.assertEqual(created.status_code, 201)
         timer = created.get_json()["timer"]
-        self.assertEqual(timer["category"], "Homework")
+        self.assertEqual(timer["category"], "Reading")
 
         invalid = self.client.post(
             "/api/timers",
-            json={"name": "X", "duration_seconds": 60, "category": "Nope"},
+            json={"name": "Too long", "duration_seconds": 60, "category": "x" * 31},
         )
         self.assertEqual(invalid.status_code, 400)
 
+        self.client.post("/api/categories", json={"name": "Reading group"})
         edited = self.client.patch(
-            f"/api/timers/{timer['id']}", json={"category": "Course"}
+            f"/api/timers/{timer['id']}", json={"category": "Reading group"}
         )
         self.assertEqual(edited.status_code, 200)
-        self.assertEqual(edited.get_json()["timer"]["category"], "Course")
+        self.assertEqual(edited.get_json()["timer"]["category"], "Reading group")
 
         bad_edit = self.client.patch(
-            f"/api/timers/{timer['id']}", json={"category": "Nope"}
+            f"/api/timers/{timer['id']}", json={"category": " "}
         )
         self.assertEqual(bad_edit.status_code, 400)
 
         listed = self.client.get("/api/timers").get_json()
-        self.assertEqual([t["category"] for t in listed], ["General", "Course"])
+        self.assertEqual([t["category"] for t in listed], ["General", "Reading group"])
+
+    def test_create_and_delete_category_also_deletes_its_timers(self):
+        created_category = self.client.post(
+            "/api/categories", json={"name": "Revision"}
+        )
+        self.assertEqual(created_category.status_code, 201)
+        category = created_category.get_json()["category"]
+        self.assertTrue(category["color"])
+
+        timer_response = self.client.post(
+            "/api/timers",
+            json={
+                "name": "Revision timer",
+                "duration_seconds": 60,
+                "category": "Revision",
+            },
+        )
+        self.assertEqual(timer_response.status_code, 201)
+        timer = timer_response.get_json()["timer"]
+        deleted = self.client.delete(
+            "/api/categories", json={"name": "Revision"}
+        )
+        self.assertEqual(deleted.status_code, 200)
+        self.assertEqual(self.client.get("/api/timers").get_json(), [])
+        self.assertNotIn(
+            "Revision",
+            [category["name"] for category in self.client.get("/api/categories").get_json()],
+        )
+        self.assertTrue(timer["category_color"])
+
+        protected = self.client.delete(
+            "/api/categories", json={"name": "General"}
+        )
+        self.assertEqual(protected.status_code, 400)
+        deleted_default = self.client.delete(
+            "/api/categories", json={"name": "Homework"}
+        )
+        self.assertEqual(deleted_default.status_code, 200)
+        self.assertNotIn(
+            "Homework",
+            [item["name"] for item in self.client.get("/api/categories").get_json()],
+        )
 
     def test_create_timer_validates_name_and_duration(self):
         invalid_name = self.client.post(
