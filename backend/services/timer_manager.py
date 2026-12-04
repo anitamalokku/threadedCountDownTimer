@@ -1,5 +1,3 @@
-"""Thread-safe execution and state transitions for countdown timers."""
-
 import math
 import threading
 from dataclasses import replace
@@ -8,7 +6,6 @@ from models import DEFAULT_CATEGORY, MAX_CATEGORY_LENGTH
 
 
 class TimerManagerError(Exception):
-    """An expected timer/API error with its HTTP status code."""
 
     def __init__(self, message, status_code=400):
         super().__init__(message)
@@ -16,8 +13,7 @@ class TimerManagerError(Exception):
 
 
 class TimerManager:
-    """Manage independent countdown threads while SQLite remains authoritative."""
-
+  
     def __init__(self, repository, clock=None, timer_factory=None):
         self.repository = repository
         self._clock = clock or __import__("time").monotonic
@@ -27,12 +23,6 @@ class TimerManager:
         self._generations = {}
 
     def recover_after_restart(self):
-        """Reset timers left Running by a previous backend process.
-
-        threading.Timer instances do not survive a process restart. For this
-        MVP, a timer found Running at startup is returned to Ready at its full
-        configured duration instead of displaying a countdown that is not live.
-        """
         with self._lock:
             for timer in self.repository.get_all():
                 if timer.status == "Running":
@@ -286,8 +276,6 @@ class TimerManager:
 
             remaining = active["deadline"] - self._clock()
             if remaining > 0:
-                # A timer thread can wake slightly early; keep the original
-                # deadline and schedule only the remaining interval.
                 retry = self._timer_factory(
                     remaining,
                     self._finish_if_current,

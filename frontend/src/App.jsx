@@ -95,7 +95,6 @@ function App() {
   }, [])
 
   useEffect(() => {
-    // Browsers block sound until the user has interacted with the page once.
     window.addEventListener('pointerdown', unlockSound)
     window.addEventListener('keydown', unlockSound)
     return () => {
